@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>路權挖掘案件管理_v5.2 (Supabase 版)</title>
+  <title>路權挖掘案件管理_v5.2 </title>
   
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <link rel="stylesheet" href="https://cdn.datatables.net/colreorder/1.7.0/css/colReorder.dataTables.min.css">
@@ -37,9 +37,47 @@
     html, body { scrollbar-width: none; }
     html::-webkit-scrollbar, body::-webkit-scrollbar { width: 0; height: 0; }
     
-    .db-header { margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border-tertiary); padding-bottom: 1rem; }
+    .db-header { margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border-tertiary); padding-bottom: 1rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
     .db-header h1 { font-size: 26px; font-weight: 700; color: var(--color-text-primary); letter-spacing: -0.5px;}
     .db-header p { font-size: 14px; color: var(--color-text-tertiary); margin-top: 6px; }
+    .header-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .toolbar-btn {
+      font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: var(--border-radius-md);
+      border: 1px solid var(--color-border-secondary); background: var(--color-background-primary);
+      color: var(--color-text-primary); cursor: pointer; transition: all 0.15s ease;
+      display: inline-flex; align-items: center; gap: 5px; box-shadow: var(--shadow-sm);
+    }
+    .toolbar-btn:hover { background: var(--color-background-info); color: var(--color-text-info); border-color: var(--color-text-info); }
+    .last-updated { font-size: 12px; color: var(--color-text-tertiary); font-variant-numeric: tabular-nums; margin-right: 4px; }
+    .metric.clickable { cursor: pointer; user-select: none; }
+    .metric.clickable:hover { border-color: var(--color-text-info); }
+    .metric.clickable.active { border-color: var(--color-text-info); background: var(--color-background-info); box-shadow: 0 0 0 1px var(--color-text-info); }
+    .metric-label-row { display: flex; justify-content: space-between; align-items: center; }
+    .metric-badge { font-size: 10px; opacity: 0.7; font-weight: 500; }
+    .note-input.dirty { background: #fff8e1; border-color: #ffb300; box-shadow: 0 0 0 1px #ffb300 inset; }
+    .note-save-btn.dirty { background: #fff3e0; color: #e65100; border: 1px solid #ffb74d; }
+    .back-to-top {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 9998;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--color-border-secondary);
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .back-to-top.show { display: flex; }
+    .back-to-top:hover { background: var(--color-background-info); color: var(--color-text-info); border-color: var(--color-text-info); transform: translateY(-2px); }
 
     .loading-status { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--color-background-info); color: var(--color-text-info); border-radius: var(--border-radius-md); font-size: 14px; font-weight: 500; margin-bottom: 15px; width: fit-content; }
     .spinner { border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top: 2px solid var(--color-text-info); width: 16px; height: 16px; animation: spin 1s linear infinite; }
@@ -133,6 +171,304 @@
       color: var(--color-text-danger); cursor: pointer; display: none;
     }
     #btn-clear-col-filters:hover { filter: brightness(0.96); }
+
+    /* 📅 路證進度追蹤看板 & 逾期預警矩陣樣式 */
+    .legend-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--color-text-secondary); align-items: center; }
+    .legend-sq { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+    .sched-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--color-background-secondary);
+      border-radius: var(--border-radius-md);
+      border: 1px solid var(--color-border-tertiary);
+    }
+    .sched-date-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .sched-date-input {
+      height: 30px;
+      padding: 2px 8px;
+      font-size: 12px;
+      border: 1px solid var(--color-border-secondary);
+      border-radius: 6px;
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+      font-family: inherit;
+    }
+    .sched-date-input:focus { border-color: var(--color-text-info); outline: none; }
+    .sched-tabs {
+      display: inline-flex;
+      background: var(--color-background-primary);
+      border: 1px solid var(--color-border-secondary);
+      border-radius: var(--border-radius-md);
+      padding: 2px;
+      gap: 2px;
+    }
+    .sched-tab-btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sched-tab-btn.active {
+      background: var(--color-background-info);
+      color: var(--color-text-info);
+      font-weight: 600;
+    }
+    .sched-summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sched-kpi-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--border-radius-md);
+      background: var(--color-background-secondary);
+      border: 1px solid var(--color-border-tertiary);
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .sched-kpi-pill:hover {
+      border-color: var(--color-text-info);
+      background: var(--color-background-primary);
+      transform: translateY(-1px);
+    }
+    .sched-kpi-pill.active {
+      background: var(--color-background-info);
+      border-color: var(--color-text-info);
+      color: var(--color-text-info);
+      font-weight: 600;
+      box-shadow: 0 0 0 1px var(--color-text-info);
+    }
+    .sched-kpi-pill b {
+      font-size: 14px;
+      color: var(--color-text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .active-filter-bar {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: #f0f7ff;
+      border: 1px solid #bbdefb;
+      border-radius: var(--border-radius-md);
+      font-size: 12px;
+    }
+    .active-filter-bar.show { display: flex; }
+    .af-label { font-weight: 700; color: var(--color-text-info); margin-right: 2px; }
+    .af-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: var(--color-background-primary);
+      border: 1px solid #90caf9;
+      color: var(--color-text-primary);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .af-chip button {
+      border: none;
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+      font-weight: 700;
+    }
+    .af-chip button:hover { color: var(--color-text-danger); }
+    .af-clear-btn {
+      margin-left: auto;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #ef9a9a;
+      background: var(--color-background-danger);
+      color: var(--color-text-danger);
+      cursor: pointer;
+    }
+    .af-clear-btn:hover { filter: brightness(0.95); }
+    .sched-empty-state {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--color-background-secondary);
+      border: 1px dashed var(--color-border-secondary);
+      border-radius: var(--border-radius-md);
+      color: var(--color-text-secondary);
+      font-size: 13px;
+      text-align: center;
+      padding: 16px;
+    }
+    .sched-empty-state.show { display: flex; }
+    .sched-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .urgency-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .urgency-card {
+      background: var(--color-background-secondary);
+      border: 1px solid var(--color-border-tertiary);
+      border-left: 4px solid var(--urg-color, #888780);
+      border-radius: var(--border-radius-md);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .urgency-card:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+      border-color: var(--urg-color, var(--color-text-info));
+    }
+    .urgency-card.active {
+      background: var(--color-background-info);
+      border-color: var(--color-text-info);
+      box-shadow: 0 0 0 1px var(--color-text-info);
+    }
+    .urgency-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .urgency-count {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--urg-color, var(--color-text-primary));
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .urgency-sub {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .progress-matrix-wrap {
+      border: 1px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md);
+      overflow: auto;
+      max-height: 360px;
+      background: var(--color-background-primary);
+    }
+    .progress-matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 720px;
+    }
+    .progress-matrix-table th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--color-background-secondary);
+      color: var(--color-text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      padding: 8px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--color-border-secondary);
+      white-space: nowrap;
+    }
+    .progress-matrix-table th:first-child { text-align: left; }
+    .progress-matrix-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--color-border-tertiary);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-text-primary);
+      white-space: nowrap;
+    }
+    .progress-matrix-table td:first-child { text-align: left; font-weight: 600; }
+    .progress-matrix-table tbody tr {
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+    .progress-matrix-table tbody tr:hover { background: var(--color-background-secondary); }
+    .progress-matrix-table tbody tr.active-row { background: var(--color-background-info); }
+    .pm-bar-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: 145px;
+      justify-content: flex-end;
+    }
+    .pm-bar-track {
+      flex: 1;
+      height: 8px;
+      background: var(--color-background-secondary);
+      border-radius: 99px;
+      overflow: hidden;
+      display: flex;
+    }
+    .pm-bar-seg { height: 100%; }
+    #road-toast-container {
+      position: fixed;
+      right: 20px;
+      bottom: 70px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .road-toast {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #172b4d;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+      transition: opacity 0.25s ease;
+    }
   </style>
 
   <!-- 引入 Supabase JS SDK CDN -->
@@ -141,21 +477,29 @@
 <body>
 
   <div class="db-header">
-    <h1>路權挖掘案件管理儀表板 <span style="font-size:14px; color:var(--color-text-info); background:var(--color-background-info); padding:4px 8px; border-radius:12px;">v5.2 (Supabase 版)</span></h1>
-    <p>智慧動態解析與多維度分析 </p>
+    <div>
+      <h1>路權挖掘案件管理儀表板 <span style="font-size:14px; color:var(--color-text-info); background:var(--color-background-info); padding:4px 8px; border-radius:12px;">v5.2 (Supabase 版)</span></h1>
+      <p>智慧動態解析與多維度分析 </p>
+    </div>
+    <div class="header-toolbar">
+      <span id="last-updated-label" class="last-updated"></span>
+      <button type="button" class="toolbar-btn" id="btn-refresh-data" title="從雲端重新抓取最新工單與路權資料">🔄 重新整理</button>
+      <button type="button" class="toolbar-btn" id="btn-toggle-all-charts" title="一鍵收合或展開上方所有圖表看板">📈 展開圖表</button>
+    </div>
   </div>
 
   <div id="loading-indicator" class="loading-status">
-     <div class="spinner"></div> 正在從 Supabase 同步資料，請稍候...
+     <div class="spinner"></div> 載入最新工單與路權資料中...
   </div>
 
   <div class="metric-grid">
-    <div class="metric"><p class="metric-label">申請案件總數</p><p class="metric-value" id="m-total">-</p></div>
-    <div class="metric"><p class="metric-label">已發證 / 施工中</p><p class="metric-value" id="m-active" style="color:#0b66c2">-</p></div>
-    <div class="metric"><p class="metric-label">已完工</p><p class="metric-value" id="m-completed" style="color:#1e8e3e">-</p></div>
-    <div class="metric"><p class="metric-label">退件 / 停工異常</p><p class="metric-value" id="m-error" style="color:#c5221f">-</p></div>
+    <div class="metric clickable" data-top-kpi="all" title="點擊檢視全部狀態案件"><p class="metric-label metric-label-row"><span>申請案件總數</span><span class="metric-badge">全部</span></p><p class="metric-value" id="m-total">-</p></div>
+    <div class="metric clickable" data-top-kpi="active" title="點擊篩選「施工中 / 正常」案件"><p class="metric-label metric-label-row"><span>已發證 / 施工中</span><span class="metric-badge">篩選</span></p><p class="metric-value" id="m-active" style="color:#0b66c2">-</p></div>
+    <div class="metric clickable" data-top-kpi="completed" title="點擊篩選「已完工」案件"><p class="metric-label metric-label-row"><span>已完工</span><span class="metric-badge">篩選</span></p><p class="metric-value" id="m-completed" style="color:#1e8e3e">-</p></div>
+    <div class="metric clickable" data-top-kpi="error" title="點擊篩選「退件 / 停工 / 註銷」案件"><p class="metric-label metric-label-row"><span>退件 / 停工異常</span><span class="metric-badge">篩選</span></p><p class="metric-value" id="m-error" style="color:#c5221f">-</p></div>
   </div>
 
+  <div id="charts-dashboard-wrapper" class="hide-board-engine">
   <div class="two-col">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
@@ -186,12 +530,138 @@
     </div>
     <div id="contractor-bars"></div>
   </div>
+  </div><!-- /#charts-dashboard-wrapper -->
+
+  <!-- 📅 路證日期區間進度追蹤 & 逾期預警矩陣 -->
+  <div class="card" id="schedule-tracker-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <p class="card-title">📅 路證進度追蹤看板（路證日期區間統計 ＋ 逾期預警與責任進度）</p>
+        <div class="sched-tabs">
+          <button type="button" class="sched-tab-btn active" id="tab-sched-trend" data-view="trend">📊 路證進度堆疊圖</button>
+          <button type="button" class="sched-tab-btn" id="tab-sched-matrix" data-view="matrix">🎯 逾期預警與責任進度</button>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" class="filter-btn" id="btn-jump-table" style="color:var(--color-text-info); border-color:#90caf9;">⬇ 跳至明細表</button>
+        <button type="button" class="filter-btn" id="btn-toggle-schedule">📊 隱藏看板</button>
+      </div>
+    </div>
+
+    <div id="schedule-tracker-body">
+      <div class="sched-controls">
+        <div class="sched-date-group">
+          <span style="font-weight:600;color:var(--color-text-primary);">路證日期區間：</span>
+          <input type="date" id="sched-date-start" class="sched-date-input" title="路證日期起">
+          <span>～</span>
+          <input type="date" id="sched-date-end" class="sched-date-input" title="路證日期迄">
+          <select id="sched-date-mode" class="local-select" title="選擇路證日期區間比對方式">
+            <option value="overlap" selected>涵蓋期間（路證起～迄重疊）</option>
+            <option value="start">依路證日期起</option>
+            <option value="end">依路證日期迄</option>
+          </select>
+          <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" class="filter-btn active" data-preset="all">全部期間</button>
+            <button type="button" class="filter-btn" data-preset="7d">近 7 天</button>
+            <button type="button" class="filter-btn" data-preset="30d">近 30 天</button>
+            <button type="button" class="filter-btn" data-preset="90d">近 90 天</button>
+            <button type="button" class="filter-btn" data-preset="this_month">本月</button>
+            <button type="button" class="filter-btn" data-preset="last_month">上月</button>
+            <button type="button" class="filter-btn" data-preset="this_year">今年</button>
+          </div>
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--color-text-primary);cursor:pointer;user-select:none;">
+          <input type="checkbox" id="chk-sync-date-table" checked style="width:15px;height:15px;cursor:pointer;">
+          <span>同步篩選下方案件明細表</span>
+        </label>
+      </div>
+
+      <div class="sched-summary-strip" id="sched-summary-strip">
+        <span class="sched-kpi-pill" data-kpi="all" title="顯示區間內全部案件（清除進度狀態篩選）">區間案件總數 <b id="sk-total">0</b> 件</span>
+        <span class="sched-kpi-pill" data-kpi="completed" title="點擊篩選「已完工」案件">🟢 已完工 <b id="sk-completed" style="color:#1D9E75">0</b> 件 (<span id="sk-rate">0%</span>)</span>
+        <span class="sched-kpi-pill" data-kpi="overdue" title="點擊篩選「已逾期」案件">🔴 已逾期 <b id="sk-overdue" style="color:#D85A30">0</b> 件</span>
+        <span class="sched-kpi-pill" data-kpi="expiring" title="點擊篩選「即將逾期 (≤14天)」案件">🟠 即將逾期 (≤14天) <b id="sk-expiring" style="color:#BA7517">0</b> 件</span>
+        <span class="sched-kpi-pill" data-kpi="active" title="點擊篩選「施工中/正常」案件">🔵 施工中/正常 <b id="sk-active" style="color:#0b66c2">0</b> 件</span>
+        <span class="sched-kpi-pill" data-kpi="error" title="點擊篩選「退件/停工/註銷」案件">⛔ 退件/停工/註銷 <b id="sk-error" style="color:#888780">0</b> 件</span>
+        <span class="sched-kpi-pill" data-kpi="ext" title="點擊篩選「曾展延」案件">🔄 曾展延 <b id="sk-ext" style="color:#7b1fa2">0</b> 件</span>
+      </div>
+
+      <!-- 視圖一：路證進度堆疊長條圖 -->
+      <div id="sched-view-trend">
+        <div class="sched-subbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>統計分類：</span>
+            <select id="sched-granularity" class="local-select">
+              <option value="auto" selected>時間：自動（依區間長度）</option>
+              <option value="day">時間：按日</option>
+              <option value="week">時間：按週</option>
+              <option value="month">時間：按月</option>
+              <option value="contractor">廠商：施工廠商</option>
+              <option value="authUnit">單位：路權單位 (Top 15)</option>
+              <option value="applicant">人員：申請人 (Top 15)</option>
+            </select>
+            <span id="sched-trend-hint" style="font-size:11px;color:var(--color-text-tertiary);">💡 點擊任一根長條可直接聚焦該時段案件</span>
+          </div>
+          <div class="legend-row">
+            <span><span class="legend-sq" style="background:#1D9E75"></span>已完工</span>
+            <span><span class="legend-sq" style="background:#D85A30"></span>已逾期</span>
+            <span><span class="legend-sq" style="background:#BA7517"></span>即將逾期</span>
+            <span><span class="legend-sq" style="background:#5c9ce6"></span>施工中/正常</span>
+            <span><span class="legend-sq" style="background:#9e9e9e"></span>退件/停工/註銷</span>
+            <span><span class="legend-sq" style="background:#378ADD;border-radius:50%;"></span>完工率 %</span>
+          </div>
+        </div>
+        <div style="position:relative;width:100%;height:260px;">
+          <canvas id="scheduleTrendChart"></canvas>
+          <div id="sched-trend-empty" class="sched-empty-state">
+            <span style="font-size:22px;">📭</span>
+            <span>此路證日期區間或篩選條件下無符合的案件資料</span>
+            <span style="font-size:11px;color:var(--color-text-tertiary);">請調整日期區間、比對方式，或點上方「清除全部篩選」</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 視圖二：逾期預警分級 ＋ 責任進度矩陣 -->
+      <div id="sched-view-matrix" class="hide-board-engine">
+        <div class="sched-subbar" style="margin-bottom:8px;">
+          <span style="font-weight:600;color:var(--color-text-primary);">⚡ 未完工案件「路證到期日緊急度」分級（點擊卡片直接篩選下方明細）：</span>
+          <span id="urgency-active-hint" style="font-size:11px;color:var(--color-text-tertiary);"></span>
+        </div>
+        <div id="urgency-grid" class="urgency-grid"></div>
+
+        <div class="sched-subbar" style="margin-top:4px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-weight:600;color:var(--color-text-primary);">📋 區間進度達成率排行：</span>
+            <select id="matrix-group-select" class="local-select">
+              <option value="contractor" selected>依施工廠商</option>
+              <option value="applicant">依申請人</option>
+              <option value="authUnit">依路權單位</option>
+              <option value="caseType">依案件類型</option>
+              <option value="purpose">依施工目的</option>
+            </select>
+            <select id="matrix-sort-select" class="local-select">
+              <option value="overdue" selected>依逾期件數多優先</option>
+              <option value="uncompleted">依未完工數多優先</option>
+              <option value="rate_asc">依完工率低優先</option>
+              <option value="total">依總案件數多優先</option>
+            </select>
+          </div>
+          <span style="font-size:11px;color:var(--color-text-tertiary);">💡 點擊任一列即可聯動篩選下方案件明細</span>
+        </div>
+        <div id="progress-matrix-container" class="progress-matrix-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="road-toast-container"></div>
+  <button type="button" id="btn-back-to-top" class="back-to-top" title="回到頂部">⬆</button>
 
   <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
       <p class="card-title" style="margin:0; font-size:16px;">進階動態交叉篩選與智慧搜尋控制台</p>
-      <div style="display:flex; align-items:center; gap:10px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span style="font-size:13px;font-weight:600;color:var(--color-text-info)" id="filter-count">0 件</span>
+        <button type="button" class="filter-btn" id="btn-toggle-adv-filters" title="展開或收合年份、類型、廠商、申請人與欄位設定等進階按鈕">🎛️ 展開進階篩選 / 欄位設定</button>
         <button class="filter-btn" id="btn-export-excel-summary" style="background:var(--color-background-success); color:var(--color-text-success); border-color:var(--color-border-success); font-weight:600;">📥 匯出 Excel (案件總覽)</button>
         <button class="filter-btn" id="btn-export-excel-detail" style="background:#e8f5e9; color:#1b5e20; border-color:#a5d6a7; font-weight:600;">📊 匯出 Excel (工作單拆列明細)</button>
       </div>
@@ -200,32 +670,37 @@
     <div class="filter-section-title">🔍 智慧手動輸入篩選器：</div>
     <input type="text" id="txt-search" class="search-input-box" placeholder="輸入案件編號、廠商、地點、狀態... (支援輸入「有備註」或「展延」)">
 
+    <!-- 🏷️ 目前生效篩選條件膠囊列 -->
+    <div id="active-filter-bar" class="active-filter-bar"></div>
+
     <div class="filter-section-title">🚨 異常與狀態警示篩選：</div>
     <div class="filter-row" id="filter-alert-btns"></div>
 
-    <div class="filter-section-title">📅 年份篩選 (依案件編號前三碼)：</div>
-    <div class="filter-row" id="filter-year-btns"></div>
+    <div id="advanced-filters-wrapper" class="hide-board-engine">
+      <div class="filter-section-title">📅 年份篩選 (依案件編號前三碼)：</div>
+      <div class="filter-row" id="filter-year-btns"></div>
 
-    <div class="filter-section-title">📂 案件類型篩選：</div>
-    <div class="filter-row" id="filter-type-btns"></div>
-    
-    <div class="filter-section-title">🎯 施工目的篩選：</div>
-    <div class="filter-row" id="filter-purpose-btns"></div>
+      <div class="filter-section-title">📂 案件類型篩選：</div>
+      <div class="filter-row" id="filter-type-btns"></div>
+      
+      <div class="filter-section-title">🎯 施工目的篩選：</div>
+      <div class="filter-row" id="filter-purpose-btns"></div>
 
-    <div class="filter-section-title">🏢 路權單位篩選：</div>
-    <div class="filter-row" id="filter-auth-btns"></div>
+      <div class="filter-section-title">🏢 路權單位篩選：</div>
+      <div class="filter-row" id="filter-auth-btns"></div>
 
-    <div class="filter-section-title">👷 施工廠商篩選：</div>
-    <div class="filter-row" id="filter-contractor-btns"></div>
-    
-    <div class="filter-section-title">👤 申請人篩選：</div>
-    <div class="filter-row" id="filter-applicant-btns"></div>
+      <div class="filter-section-title">👷 施工廠商篩選：</div>
+      <div class="filter-row" id="filter-contractor-btns"></div>
+      
+      <div class="filter-section-title">👤 申請人篩選：</div>
+      <div class="filter-row" id="filter-applicant-btns"></div>
 
-    <div class="filter-section-title">🚦 申請狀態篩選：</div>
-    <div class="filter-row" id="filter-status-btns"></div>
+      <div class="filter-section-title">🚦 申請狀態篩選：</div>
+      <div class="filter-row" id="filter-status-btns"></div>
 
-    <div class="filter-section-title" style="color:var(--color-text-info);">📋 自訂欄位顯示/隱藏設定 (點擊切換)：</div>
-    <div class="filter-row" id="filter-column-btns"></div>
+      <div class="filter-section-title" style="color:var(--color-text-info);">📋 自訂欄位顯示/隱藏設定 (點擊切換並自動記憶)：</div>
+      <div class="filter-row" id="filter-column-btns"></div>
+    </div>
 
     <div class="table-container" style="overflow-x:auto;">
       <table id="detail-table" class="display nowrap" style="width:auto"></table>
@@ -236,6 +711,7 @@
   <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
   <script src="https://cdn.datatables.net/colreorder/1.7.0/js/dataTables.colReorder.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 
   <script>
     // ================= Supabase 設定 =================
@@ -263,6 +739,58 @@
     let dataTableInstance = null; 
     let searchDebounceTimer = null;
     let filtersBound = false;
+
+    // 📅 路證進度追蹤 & 逾期預警矩陣狀態
+    let scheduleTrendChartInstance = null;
+    let schedDateStart = '';
+    let schedDateEnd = '';
+    let schedDateMode = 'overlap'; // 'overlap' | 'start' | 'end'
+    let schedSyncTable = true;
+    let schedActiveView = 'trend'; // 'trend' | 'matrix'
+    let schedGranularity = 'auto'; // 'auto' | 'day' | 'week' | 'month' | 'contractor' | 'authUnit' | 'applicant'
+    let matrixGroupBy = 'contractor'; // 'contractor' | 'applicant' | 'authUnit' | 'caseType' | 'purpose'
+    let matrixSortBy = 'overdue'; // 'overdue' | 'uncompleted' | 'rate_asc' | 'total'
+    let selectedUrgency = ''; // '' | 'over30' | 'over8_30' | 'over1_7' | 'due14' | 'safe' | 'no_date'
+    let selectedProgressState = ''; // '' | 'completed' | 'overdue' | 'expiring' | 'active' | 'error'
+    let schedBucketsMeta = [];
+    const PROGRESS_STATE_LABELS = {
+      completed: '🟢 已完工',
+      overdue: '🔴 已逾期',
+      expiring: '🟠 即將逾期 (≤14天)',
+      active: '🔵 施工中/正常',
+      error: '⛔ 退件/停工/註銷'
+    };
+    const URGENCY_DEFS = [
+      { key: 'over30', label: '嚴重逾期 (>30天)', color: '#A32D2D' },
+      { key: 'over8_30', label: '逾期 8–30 天', color: '#D85A30' },
+      { key: 'over1_7', label: '剛逾期 1–7 天', color: '#BA7517' },
+      { key: 'due14', label: '14天內即將到期', color: '#378ADD' },
+      { key: 'safe', label: '距到期 15 天以上', color: '#1D9E75' },
+      { key: 'no_date', label: '未填路證迄日', color: '#888780' }
+    ];
+
+    function toIsoDateStr(d) {
+      if (!d || isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function parseIsoLocalDate(str) {
+      if (!str) return null;
+      const m = String(str).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    }
+    function showRoadToast(msg, duration = 2200) {
+      const container = document.getElementById('road-toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'road-toast';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 260);
+      }, duration);
+    }
 
     function escapeHtml(value) {
       return String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
@@ -536,7 +1064,21 @@
     }
 
     // ================= 🚀 從 Supabase 抓取資料 =================
-    async function fetchCloudSheetsData() {
+    async function fetchCloudSheetsData(isManualRefresh = false) {
+      const loadingEl = document.getElementById('loading-indicator');
+      const refreshBtn = document.getElementById('btn-refresh-data');
+      const diagBox = document.getElementById('diag-box');
+      if (diagBox) diagBox.remove();
+      if (loadingEl) {
+        loadingEl.style.display = 'flex';
+        loadingEl.style.background = 'var(--color-background-info)';
+        loadingEl.style.color = 'var(--color-text-info)';
+        loadingEl.innerHTML = '<div class="spinner"></div> 載入最新工單與路權資料中...';
+      }
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = '⏳ 更新中...';
+      }
       try {
         // 1. 同時查詢三張表 (已加入分頁，避開 1000 筆上限)
         const [caseRes, detailRes, woRes] = await Promise.all([
@@ -635,7 +1177,12 @@
         globalData = rows.map(row => {
           let caseNo = String(row['案件編號'] || '').trim();
           let statusVal = String(row['申請狀態'] || '未指派').trim();
-          let permitEndVal = String(row['路證日期迄'] || '').trim();
+          let permitStartVal = cleanDateVal(row['路證日期起']);
+          let permitEndVal = cleanDateVal(row['路證日期迄']);
+          let permitStartDate = parseTaiwanDate(permitStartVal);
+          if (permitStartDate) permitStartDate.setHours(0, 0, 0, 0);
+          let permitEndDate = parseTaiwanDate(permitEndVal);
+          if (permitEndDate) permitEndDate.setHours(0, 0, 0, 0);
           let note = String(row['備註'] || '').trim();
           let year = (caseNo && caseNo.length >= 3) ? caseNo.substring(0, 3) : '未知';
           
@@ -658,13 +1205,10 @@
           let isOverdue = false;
           let isCompletedOrCanceled = statusVal.includes('完工') || statusVal.includes('退') || statusVal.includes('已刪除') || statusVal.includes('已註銷') || statusVal.includes('已結案') || statusVal.includes('作廢');
           
-          if (!isCompletedOrCanceled && permitEndVal) {
-              let pEnd = parseTaiwanDate(permitEndVal);
-              if (pEnd) {
-                  let diffDays = Math.ceil((pEnd.getTime() - todayDate.getTime()) / (1000 * 3600 * 24));
-                  if (diffDays < 0) isOverdue = true;               
-                  else if (diffDays <= 14) isExpiringSoon = true;   
-              }
+          if (!isCompletedOrCanceled && permitEndDate) {
+              let diffDays = Math.ceil((permitEndDate.getTime() - todayDate.getTime()) / (1000 * 3600 * 24));
+              if (diffDays < 0) isOverdue = true;               
+              else if (diffDays <= 14) isExpiringSoon = true;   
           }
 
           return {
@@ -680,8 +1224,10 @@
             note1: String(row['備註1'] || '').trim(),
             caseType: String(row['案件類型'] || '未分類').trim(),
             authUnit: String(row['路權單位'] || '未知單位').trim(),
-            permitStart: String(row['路證日期起'] || '').trim(),
+            permitStart: permitStartVal,
             permitEnd: permitEndVal,
+            permitStartDate: permitStartDate,
+            permitEndDate: permitEndDate,
             compReqDate: String(row['完工申請日'] || '').trim(),
             manualNote: String(row['手動備註'] || '').trim(),
             hasExtension: hasExtension,
@@ -703,11 +1249,22 @@
         }); 
 
         document.getElementById('loading-indicator').style.display = 'none';
+        const nowTime = new Date();
+        const tsEl = document.getElementById('last-updated-label');
+        if (tsEl) {
+          tsEl.textContent = `更新於 ${String(nowTime.getHours()).padStart(2, '0')}:${String(nowTime.getMinutes()).padStart(2, '0')}:${String(nowTime.getSeconds()).padStart(2, '0')}`;
+        }
         calculateAndRenderDashboard();
+        if (isManualRefresh === true) showRoadToast('✅ 已更新最新工單與路權資料');
       } catch (error) {
-        document.getElementById('loading-indicator').innerHTML = `❌ <b>Supabase 連線失敗</b>：${escapeHtml(error.message)}`;
+        document.getElementById('loading-indicator').innerHTML = `❌ <b>資料載入失敗</b>：${escapeHtml(error.message)}`;
         document.getElementById('loading-indicator').style.background = 'var(--color-background-danger)';
         document.getElementById('loading-indicator').style.color = 'var(--color-text-danger)';
+      } finally {
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = '🔄 重新整理';
+        }
       }
     }
 
@@ -790,6 +1347,22 @@
           event.preventDefault();
           saveManualNote(this.dataset.caseNo);
       });
+      $('#detail-table tbody').on('input', '.note-input', function () {
+          const caseNo = this.id.replace(/^note-/, '');
+          const targetObj = globalData.find(d => d.caseNo === caseNo);
+          const orig = targetObj ? String(targetObj.manualNote || '').trim() : '';
+          const isDirty = this.value.trim() !== orig;
+          this.classList.toggle('dirty', isDirty);
+          const btn = document.getElementById(`save-btn-${caseNo}`);
+          if (btn) btn.classList.toggle('dirty', isDirty);
+      });
+      $('#detail-table tbody').on('keydown', '.note-input', function (event) {
+          if (event.key === 'Enter') {
+              event.preventDefault();
+              const caseNo = this.id.replace(/^note-/, '');
+              saveManualNote(caseNo);
+          }
+      });
     }
 
     function setupColumnFilters() {
@@ -854,6 +1427,14 @@
         const tableContainer = document.querySelector('.table-container');
         if (tableContainer) tableContainer.before(btn);
       }
+
+      // 同步初始已隱藏欄位的欄位篩選格顯示狀態
+      settings.aoColumns.forEach((colObj, idx) => {
+        const colName = colObj.sName || '';
+        if (colName && !dataTableInstance.column(idx).visible()) {
+          $(`#col-filter-row th[data-col-name="${colName}"]`).hide();
+        }
+      });
     }
 
     function refreshColumnFilterSelects() {
@@ -915,21 +1496,44 @@
     function setupColumnToggle() {
       const container = document.getElementById('filter-column-btns');
       container.innerHTML = '';
+      let savedHidden = new Set();
+      try {
+        const raw = localStorage.getItem('road_hiddenCols');
+        if (raw) savedHidden = new Set(JSON.parse(raw));
+      } catch (_) {}
+
+      const persistHiddenCols = () => {
+        try { localStorage.setItem('road_hiddenCols', JSON.stringify([...savedHidden])); } catch (_) {}
+      };
+
+      const settings = dataTableInstance.settings()[0];
       const colCount = dataTableInstance.columns().count();
       for (let i = 0; i < colCount; i++) {
         let col = dataTableInstance.column(i);
+        let colName = (settings.aoColumns[i] && settings.aoColumns[i].sName) || String(i);
         let title = col.header().textContent.trim().replace('📝 ', ''); 
         if (!title) continue;
+        const initVisible = !savedHidden.has(colName);
+        if (!initVisible) {
+          col.visible(false, false);
+        }
         let btn = document.createElement('button');
-        btn.className = 'filter-btn active'; 
+        btn.className = initVisible ? 'filter-btn active' : 'filter-btn'; 
         btn.textContent = title;
         btn.onclick = () => {
-          let targetCol = dataTableInstance.column(i); 
-          let isVisible = targetCol.visible();
-          targetCol.visible(!isVisible);
-          btn.classList.toggle('active', !isVisible); 
+          let targetCol = dataTableInstance.column(`${colName}:name`);
+          if (!targetCol.length) targetCol = dataTableInstance.column(i);
+          let nextVisible = !targetCol.visible();
+          targetCol.visible(nextVisible);
+          btn.classList.toggle('active', nextVisible);
+          if (nextVisible) savedHidden.delete(colName);
+          else savedHidden.add(colName);
+          persistHiddenCols();
         };
         container.appendChild(btn);
+      }
+      if (savedHidden.size > 0) {
+        dataTableInstance.columns.adjust();
       }
     }
 
@@ -1067,6 +1671,68 @@
 
       document.getElementById('local-auth-year').addEventListener('change', updateAuthChart);
 
+      // 頂部工具列：重新整理、一鍵收合 / 展開上方所有圖表看板（預設收合並記憶偏好）
+      document.getElementById('btn-refresh-data')?.addEventListener('click', () => {
+        fetchCloudSheetsData(true);
+      });
+
+      const chartsWrapper = document.getElementById('charts-dashboard-wrapper');
+      const btnAllCharts = document.getElementById('btn-toggle-all-charts');
+      const savedChartsState = localStorage.getItem('road_chartsCollapsed');
+      const shouldCollapseCharts = savedChartsState === null ? true : savedChartsState === '1';
+      if (chartsWrapper && btnAllCharts) {
+        chartsWrapper.classList.toggle('hide-board-engine', shouldCollapseCharts);
+        btnAllCharts.textContent = shouldCollapseCharts ? '📈 展開圖表' : '📉 收合圖表';
+      }
+      btnAllCharts?.addEventListener('click', () => {
+        if (!chartsWrapper) return;
+        const hidden = chartsWrapper.classList.toggle('hide-board-engine');
+        btnAllCharts.textContent = hidden ? '📈 展開圖表' : '📉 收合圖表';
+        localStorage.setItem('road_chartsCollapsed', hidden ? '1' : '0');
+      });
+
+      // 進階篩選按鈕區：一鍵展開 / 收合（預設收合並記憶偏好）
+      const advFiltersWrapper = document.getElementById('advanced-filters-wrapper');
+      const btnAdvFilters = document.getElementById('btn-toggle-adv-filters');
+      const savedAdvState = localStorage.getItem('road_advFiltersCollapsed');
+      const shouldCollapseAdv = savedAdvState === null ? true : savedAdvState === '1';
+      if (advFiltersWrapper && btnAdvFilters) {
+        advFiltersWrapper.classList.toggle('hide-board-engine', shouldCollapseAdv);
+        btnAdvFilters.textContent = shouldCollapseAdv ? '🎛️ 展開進階篩選 / 欄位設定' : '🔼 收合進階篩選';
+        btnAdvFilters.classList.toggle('active', !shouldCollapseAdv);
+      }
+      btnAdvFilters?.addEventListener('click', () => {
+        if (!advFiltersWrapper) return;
+        const hidden = advFiltersWrapper.classList.toggle('hide-board-engine');
+        btnAdvFilters.textContent = hidden ? '🎛️ 展開進階篩選 / 欄位設定' : '🔼 收合進階篩選';
+        btnAdvFilters.classList.toggle('active', !hidden);
+        localStorage.setItem('road_advFiltersCollapsed', hidden ? '1' : '0');
+      });
+
+      // 頂部 4 張 KPI 總覽卡點擊聯動篩選
+      document.querySelectorAll('.metric.clickable[data-top-kpi]').forEach(card => {
+        card.addEventListener('click', () => {
+          const k = card.dataset.topKpi;
+          if (k === 'all') {
+            selectedProgressState = '';
+            selectedUrgency = '';
+            renderTable();
+            showRoadToast('已顯示全部狀態案件');
+          } else {
+            selectedProgressState = (selectedProgressState === k) ? '' : k;
+            renderTable();
+            showRoadToast(selectedProgressState ? `已篩選：${PROGRESS_STATE_LABELS[selectedProgressState] || selectedProgressState}` : '已取消狀態篩選');
+          }
+        });
+      });
+
+      // 右下角「回到頂部」浮動按鈕
+      const backBtn = document.getElementById('btn-back-to-top');
+      window.addEventListener('scroll', () => {
+        if (backBtn) backBtn.classList.toggle('show', window.scrollY > 360);
+      }, { passive: true });
+      backBtn?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
       ['type', 'auth', 'contractor'].forEach(id => {
         document.getElementById(`btn-toggle-${id}`).addEventListener('click', e => {
           const el = document.getElementById(`${id}-bars`); const btn = e.target;
@@ -1109,6 +1775,161 @@
       bindFilterClick('filter-contractor-btns', 'contractor', selectedContractors);
       bindFilterClick('filter-applicant-btns', 'applicant', selectedApplicants);
       bindFilterClick('filter-status-btns', 'status', selectedStatuses);
+
+      // 📅 路證進度追蹤 & 逾期預警矩陣控制項
+      document.getElementById('btn-toggle-schedule')?.addEventListener('click', e => {
+        const el = document.getElementById('schedule-tracker-body');
+        const btn = e.target;
+        if (!el) return;
+        const hidden = el.classList.toggle('hide-board-engine');
+        btn.textContent = hidden ? '📊 顯示看板' : '📊 隱藏看板';
+        btn.classList.toggle('active', hidden);
+      });
+
+      document.querySelectorAll('#schedule-tracker-card .sched-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          schedActiveView = btn.dataset.view || 'trend';
+          document.querySelectorAll('#schedule-tracker-card .sched-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('sched-view-trend')?.classList.toggle('hide-board-engine', schedActiveView !== 'trend');
+          document.getElementById('sched-view-matrix')?.classList.toggle('hide-board-engine', schedActiveView !== 'matrix');
+          renderScheduleTracker();
+        });
+      });
+
+      const onDateRangeChanged = () => {
+        const dsEl = document.getElementById('sched-date-start');
+        const deEl = document.getElementById('sched-date-end');
+        let s = dsEl?.value || '';
+        let e = deEl?.value || '';
+        if (s && e && s > e) {
+          [s, e] = [e, s];
+          if (dsEl) dsEl.value = s;
+          if (deEl) deEl.value = e;
+          showRoadToast('已自動對調起迄日期（起日不可晚於迄日）');
+        }
+        schedDateStart = s;
+        schedDateEnd = e;
+        document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(b => b.classList.toggle('active', !schedDateStart && !schedDateEnd && b.dataset.preset === 'all'));
+        if (schedSyncTable) renderTable();
+        else { renderScheduleTracker(); renderActiveFilterBar(); }
+      };
+      document.getElementById('sched-date-start')?.addEventListener('change', onDateRangeChanged);
+      document.getElementById('sched-date-end')?.addEventListener('change', onDateRangeChanged);
+
+      document.getElementById('btn-jump-table')?.addEventListener('click', scrollToDetailTable);
+
+      document.getElementById('sched-summary-strip')?.addEventListener('click', e => {
+        const pill = e.target.closest('.sched-kpi-pill');
+        if (!pill) return;
+        const kpi = pill.dataset.kpi;
+        if (kpi === 'all') {
+          selectedProgressState = '';
+          selectedUrgency = '';
+          selectedAlerts.delete('hasExtension');
+          renderTable();
+          showRoadToast('已顯示區間內全部案件');
+        } else if (kpi === 'ext') {
+          if (selectedAlerts.has('hasExtension')) selectedAlerts.delete('hasExtension');
+          else selectedAlerts.add('hasExtension');
+          renderTable();
+          showRoadToast(selectedAlerts.has('hasExtension') ? '已篩選：🔄 曾展延案件' : '已取消「曾展延」篩選');
+        } else if (kpi) {
+          selectedProgressState = (selectedProgressState === kpi) ? '' : kpi;
+          renderTable();
+          showRoadToast(selectedProgressState ? `已篩選：${PROGRESS_STATE_LABELS[selectedProgressState] || selectedProgressState}` : '已取消進度狀態篩選');
+        }
+      });
+
+      document.getElementById('active-filter-bar')?.addEventListener('click', e => {
+        const clearBtn = e.target.closest('[data-action="clear-all-filters"]');
+        if (clearBtn) { clearAllRoadFilters(); return; }
+        const jumpBtn = e.target.closest('[data-action="jump-table"]');
+        if (jumpBtn) { scrollToDetailTable(); return; }
+        const rmBtn = e.target.closest('[data-remove-type]');
+        if (!rmBtn) return;
+        const type = rmBtn.dataset.removeType;
+        const val = rmBtn.dataset.removeVal || '';
+        if (type === 'date') {
+          schedDateStart = ''; schedDateEnd = '';
+          const ds = document.getElementById('sched-date-start'); if (ds) ds.value = '';
+          const de = document.getElementById('sched-date-end'); if (de) de.value = '';
+          document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'all'));
+        } else if (type === 'urgency') {
+          selectedUrgency = '';
+        } else if (type === 'progressState') {
+          selectedProgressState = '';
+        } else if (type === 'search') {
+          textSearchQuery = '';
+          const inp = document.getElementById('txt-search'); if (inp) inp.value = '';
+        } else if (type === 'alert') { selectedAlerts.delete(val); }
+        else if (type === 'year') { selectedYears.delete(val); }
+        else if (type === 'type') { selectedTypes.delete(val); }
+        else if (type === 'purpose') { selectedPurposes.delete(val); }
+        else if (type === 'auth') { selectedAuths.delete(val); }
+        else if (type === 'contractor') { selectedContractors.delete(val); }
+        else if (type === 'applicant') { selectedApplicants.delete(val); }
+        else if (type === 'status') { selectedStatuses.delete(val); }
+        renderTable();
+      });
+
+      document.getElementById('sched-date-mode')?.addEventListener('change', e => {
+        schedDateMode = e.target.value || 'overlap';
+        if (schedSyncTable && (schedDateStart || schedDateEnd)) renderTable();
+        else renderScheduleTracker();
+      });
+
+      document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.preset;
+          const now = new Date(); now.setHours(0, 0, 0, 0);
+          let s = '', e = '';
+          if (preset === '7d') {
+            const d0 = new Date(now); d0.setDate(d0.getDate() - 6);
+            s = toIsoDateStr(d0); e = toIsoDateStr(now);
+          } else if (preset === '30d') {
+            const d0 = new Date(now); d0.setDate(d0.getDate() - 29);
+            s = toIsoDateStr(d0); e = toIsoDateStr(now);
+          } else if (preset === '90d') {
+            const d0 = new Date(now); d0.setDate(d0.getDate() - 89);
+            s = toIsoDateStr(d0); e = toIsoDateStr(now);
+          } else if (preset === 'this_month') {
+            s = toIsoDateStr(new Date(now.getFullYear(), now.getMonth(), 1));
+            e = toIsoDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+          } else if (preset === 'last_month') {
+            s = toIsoDateStr(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+            e = toIsoDateStr(new Date(now.getFullYear(), now.getMonth(), 0));
+          } else if (preset === 'this_year') {
+            s = toIsoDateStr(new Date(now.getFullYear(), 0, 1));
+            e = toIsoDateStr(new Date(now.getFullYear(), 11, 31));
+          }
+          schedDateStart = s; schedDateEnd = e;
+          const ds = document.getElementById('sched-date-start'); if (ds) ds.value = s;
+          const de = document.getElementById('sched-date-end'); if (de) de.value = e;
+          document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(b => b.classList.toggle('active', b === btn));
+          if (schedSyncTable) renderTable();
+          else renderScheduleTracker();
+        });
+      });
+
+      document.getElementById('chk-sync-date-table')?.addEventListener('change', e => {
+        schedSyncTable = !!e.target.checked;
+        renderTable();
+      });
+
+      document.getElementById('sched-granularity')?.addEventListener('change', e => {
+        schedGranularity = e.target.value || 'auto';
+        renderScheduleTracker();
+      });
+
+      document.getElementById('matrix-group-select')?.addEventListener('change', e => {
+        matrixGroupBy = e.target.value || 'contractor';
+        renderScheduleTracker();
+      });
+
+      document.getElementById('matrix-sort-select')?.addEventListener('change', e => {
+        matrixSortBy = e.target.value || 'overdue';
+        renderScheduleTracker();
+      });
     }
 
     async function saveManualNote(caseNo) {
@@ -1127,6 +1948,8 @@
         if (error) throw new Error(error.message);
 
         saveBtn.innerText = "✅ 成功"; saveBtn.style.background = "var(--color-background-success)"; saveBtn.style.color = "var(--color-text-success)";
+        noteInput.classList.remove('dirty');
+        saveBtn.classList.remove('dirty');
         const targetObj = globalData.find(d => d.caseNo === caseNo); if (targetObj) targetObj.manualNote = noteValue;
         setTimeout(() => { saveBtn.innerText = "儲存"; saveBtn.style.background = "var(--color-background-info)"; saveBtn.style.color = "var(--color-text-info)"; saveBtn.disabled = false; }, 1200);
       } catch (err) { alert("寫入失敗：" + err.message); saveBtn.innerText = "儲存"; saveBtn.disabled = false; }
@@ -1154,43 +1977,190 @@
       syncUI('filter-status-btns', 'status', selectedStatuses);
     }
 
+    function matchesPermitDateRange(d, sD, eD, mode) {
+      if (!sD && !eD) return true;
+      const pStart = d.permitStartDate;
+      const pEnd = d.permitEndDate;
+      if (mode === 'start') {
+        if (!pStart) return false;
+        if (sD && pStart < sD) return false;
+        if (eD && pStart > eD) return false;
+        return true;
+      }
+      if (mode === 'end') {
+        if (!pEnd) return false;
+        if (sD && pEnd < sD) return false;
+        if (eD && pEnd > eD) return false;
+        return true;
+      }
+      // 預設 overlap：路證有效期間 [pStart, pEnd] 與使用者選取區間 [sD, eD] 重疊
+      if (!pStart && !pEnd) return false;
+      const effStart = pStart || pEnd;
+      const effEnd = pEnd || pStart;
+      if (sD && effEnd < sD) return false;
+      if (eD && effStart > eD) return false;
+      return true;
+    }
+
+    function getRoadProgressState(d) {
+      const s = d.status || '';
+      if (s.includes('完工') || s.includes('已結案')) return 'completed';
+      if (d.isCompletedOrCanceled) return 'error';
+      if (d.isOverdue) return 'overdue';
+      if (d.isExpiringSoon) return 'expiring';
+      return 'active';
+    }
+
+    function getRoadUrgencyBucket(d, todayMidnight) {
+      const st = getRoadProgressState(d);
+      if (st === 'completed' || st === 'error') return 'done';
+      if (!d.permitEndDate) return 'no_date';
+      const diffDays = Math.round((d.permitEndDate.getTime() - todayMidnight.getTime()) / 86400000);
+      if (diffDays < -30) return 'over30';
+      if (diffDays < -7) return 'over8_30';
+      if (diffDays < 0) return 'over1_7';
+      if (diffDays <= 14) return 'due14';
+      return 'safe';
+    }
+
+    function matchesCommonRoadFilters(d, options = {}) {
+      const { includeDate = true, includeUrgency = true, includeProgressState = true, sD = null, eD = null, todayMidnight = null } = options;
+      const workOrders = globalWorkOrdersByRoadCaseNo[d.caseNo] || [];
+      const woSearchText = workOrders.map(w => `${w.id} ${w.engNo} ${w.status} ${w.loc} ${w.rd1Note} ${w.pcdNote}`).join(' ');
+      const hasManualNoteText = (d.manualNote && String(d.manualNote).trim() !== "") ? "已備註 有備註" : "";
+      const extSearchText = d.hasExtension ? `曾展延 展 展延 是${d.extCount} 展${d.extCount}` : "";
+
+      const matchesText = (textSearchQuery === '') ||
+        Object.values(d).some(v => String(v).toLowerCase().includes(textSearchQuery)) ||
+        woSearchText.toLowerCase().includes(textSearchQuery) ||
+        hasManualNoteText.includes(textSearchQuery) ||
+        extSearchText.toLowerCase().includes(textSearchQuery);
+
+      const hasWorkOrders = workOrders.length > 0;
+      const isWoIncomplete = hasWorkOrders && workOrders.some(wo => !(wo.status || '').includes('已完工'));
+      const isWoCompleted = hasWorkOrders && !workOrders.some(wo => !(wo.status || '').includes('已完工'));
+
+      const matchesAlert = (selectedAlerts.size === 0) ||
+        (selectedAlerts.has('hasExtension') && d.hasExtension) ||
+        (selectedAlerts.has('overdue') && d.isOverdue) ||
+        (selectedAlerts.has('expiringSoon') && d.isExpiringSoon) ||
+        (selectedAlerts.has('normal') && !d.isOverdue && !d.isExpiringSoon) ||
+        (selectedAlerts.has('woIncomplete') && isWoIncomplete) ||
+        (selectedAlerts.has('woCompleted') && isWoCompleted);
+
+      const matchesYear = (selectedYears.size === 0) || selectedYears.has(d.year);
+      const matchesType = (selectedTypes.size === 0) || selectedTypes.has(d.caseType);
+      const matchesPurpose = (selectedPurposes.size === 0) || selectedPurposes.has(d.purpose); 
+      const matchesContractor = (selectedContractors.size === 0) || selectedContractors.has(d.contractor);
+      const matchesAuth = (selectedAuths.size === 0) || selectedAuths.has(d.authUnit);
+      const matchesApplicant = (selectedApplicants.size === 0) || selectedApplicants.has(d.applicant);
+      const matchesStatus = (selectedStatuses.size === 0) || selectedStatuses.has(d.status);
+
+      const matchesDate = !includeDate || matchesPermitDateRange(d, sD, eD, schedDateMode);
+      const matchesUrgency = !includeUrgency || !selectedUrgency || (getRoadUrgencyBucket(d, todayMidnight) === selectedUrgency);
+      const matchesProgress = !includeProgressState || !selectedProgressState || (getRoadProgressState(d) === selectedProgressState);
+
+      return matchesText && matchesAlert && matchesYear && matchesType && matchesPurpose && matchesContractor && matchesAuth && matchesApplicant && matchesStatus && matchesDate && matchesUrgency && matchesProgress;
+    }
+
+    function scrollToDetailTable() {
+      const target = document.getElementById('detail-table') || document.querySelector('.table-container');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function clearAllRoadFilters() {
+      schedDateStart = '';
+      schedDateEnd = '';
+      selectedUrgency = '';
+      selectedProgressState = '';
+      textSearchQuery = '';
+      selectedAlerts.clear();
+      selectedYears.clear();
+      selectedTypes.clear();
+      selectedPurposes.clear();
+      selectedContractors.clear();
+      selectedStatuses.clear();
+      selectedAuths.clear();
+      selectedApplicants.clear();
+      const ds = document.getElementById('sched-date-start'); if (ds) ds.value = '';
+      const de = document.getElementById('sched-date-end'); if (de) de.value = '';
+      const txt = document.getElementById('txt-search'); if (txt) txt.value = '';
+      document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'all'));
+      renderTable();
+      showRoadToast('已清除全部篩選條件');
+    }
+
+    function renderActiveFilterBar() {
+      const bar = document.getElementById('active-filter-bar');
+      if (!bar) return;
+      const chips = [];
+      const modeNameMap = { overlap: '涵蓋期間', start: '路證起日', end: '路證迄日' };
+      const alertLabelMap = {
+        hasExtension: '🔄 曾展延',
+        overdue: '❌ 已逾期',
+        expiringSoon: '⚠️ 即將逾期',
+        normal: '✅ 狀態正常',
+        woIncomplete: '🚨 工作單未完工',
+        woCompleted: '🟡 工作單已完工'
+      };
+
+      if (schedDateStart || schedDateEnd) {
+        chips.push({ label: `${modeNameMap[schedDateMode] || '路證日期'}: ${schedDateStart || '不限'} ～ ${schedDateEnd || '不限'}`, type: 'date', val: '' });
+      }
+      if (selectedProgressState) {
+        chips.push({ label: `進度狀態: ${PROGRESS_STATE_LABELS[selectedProgressState] || selectedProgressState}`, type: 'progressState', val: '' });
+      }
+      if (selectedUrgency) {
+        const uDef = URGENCY_DEFS.find(u => u.key === selectedUrgency);
+        chips.push({ label: `緊急度: ${uDef ? uDef.label : selectedUrgency}`, type: 'urgency', val: '' });
+      }
+      if (textSearchQuery) {
+        chips.push({ label: `搜尋: "${textSearchQuery}"`, type: 'search', val: '' });
+      }
+      selectedAlerts.forEach(v => chips.push({ label: `警示: ${alertLabelMap[v] || v}`, type: 'alert', val: v }));
+      selectedYears.forEach(v => chips.push({ label: `年份: ${v}年`, type: 'year', val: v }));
+      selectedTypes.forEach(v => chips.push({ label: `類型: ${v}`, type: 'type', val: v }));
+      selectedPurposes.forEach(v => chips.push({ label: `目的: ${v}`, type: 'purpose', val: v }));
+      selectedAuths.forEach(v => chips.push({ label: `路權單位: ${v}`, type: 'auth', val: v }));
+      selectedContractors.forEach(v => chips.push({ label: `廠商: ${v}`, type: 'contractor', val: v }));
+      selectedApplicants.forEach(v => chips.push({ label: `申請人: ${v}`, type: 'applicant', val: v }));
+      selectedStatuses.forEach(v => chips.push({ label: `狀態: ${v}`, type: 'status', val: v }));
+
+      if (chips.length === 0) {
+        bar.classList.remove('show');
+        bar.innerHTML = '';
+        return;
+      }
+
+      bar.classList.add('show');
+      bar.innerHTML = `
+        <span class="af-label">🔎 目前篩選 (${chips.length})：</span>
+        ${chips.map(c => `
+          <span class="af-chip">
+            <span>${escapeHtml(c.label)}</span>
+            <button type="button" data-remove-type="${escapeHtml(c.type)}" data-remove-val="${escapeHtml(c.val)}" title="移除此篩選">×</button>
+          </span>
+        `).join('')}
+        <button type="button" class="filter-btn" data-action="jump-table" style="padding:4px 9px;color:var(--color-text-info);border-color:#90caf9;">⬇ 查看明細 (${currentFilteredData.length.toLocaleString()} 件)</button>
+        <button type="button" class="af-clear-btn" data-action="clear-all-filters">✖ 清除全部篩選</button>
+      `;
+    }
+
     function renderTable() {
       syncFilterUIStyles();
 
-      currentFilteredData = globalData.filter(d => {
-        const workOrders = globalWorkOrdersByRoadCaseNo[d.caseNo] || [];
-        const woSearchText = workOrders.map(w => `${w.id} ${w.engNo} ${w.status} ${w.loc} ${w.rd1Note} ${w.pcdNote}`).join(' ');
-        const hasManualNoteText = (d.manualNote && String(d.manualNote).trim() !== "") ? "已備註 有備註" : "";
-        const extSearchText = d.hasExtension ? `曾展延 展 展延 是${d.extCount} 展${d.extCount}` : "";
+      const todayMidnight = new Date();
+      todayMidnight.setHours(0, 0, 0, 0);
+      const filterStartDate = (schedSyncTable && schedDateStart) ? parseIsoLocalDate(schedDateStart) : null;
+      const filterEndDate = (schedSyncTable && schedDateEnd) ? parseIsoLocalDate(schedDateEnd) : null;
 
-        const matchesText = (textSearchQuery === '') ||
-          Object.values(d).some(v => String(v).toLowerCase().includes(textSearchQuery)) ||
-          woSearchText.toLowerCase().includes(textSearchQuery) ||
-          hasManualNoteText.includes(textSearchQuery) ||
-          extSearchText.toLowerCase().includes(textSearchQuery);
-
-        const hasWorkOrders = workOrders.length > 0;
-        const isWoIncomplete = hasWorkOrders && workOrders.some(wo => !(wo.status || '').includes('已完工'));
-        const isWoCompleted = hasWorkOrders && !workOrders.some(wo => !(wo.status || '').includes('已完工'));
-
-        const matchesAlert = (selectedAlerts.size === 0) ||
-          (selectedAlerts.has('hasExtension') && d.hasExtension) ||
-          (selectedAlerts.has('overdue') && d.isOverdue) ||
-          (selectedAlerts.has('expiringSoon') && d.isExpiringSoon) ||
-          (selectedAlerts.has('normal') && !d.isOverdue && !d.isExpiringSoon) ||
-          (selectedAlerts.has('woIncomplete') && isWoIncomplete) ||
-          (selectedAlerts.has('woCompleted') && isWoCompleted);
-
-        const matchesYear = (selectedYears.size === 0) || selectedYears.has(d.year);
-        const matchesType = (selectedTypes.size === 0) || selectedTypes.has(d.caseType);
-        const matchesPurpose = (selectedPurposes.size === 0) || selectedPurposes.has(d.purpose); 
-        const matchesContractor = (selectedContractors.size === 0) || selectedContractors.has(d.contractor);
-        const matchesAuth = (selectedAuths.size === 0) || selectedAuths.has(d.authUnit);
-        const matchesApplicant = (selectedApplicants.size === 0) || selectedApplicants.has(d.applicant);
-        const matchesStatus = (selectedStatuses.size === 0) || selectedStatuses.has(d.status);
-
-        return matchesText && matchesAlert && matchesYear && matchesType && matchesPurpose && matchesContractor && matchesAuth && matchesApplicant && matchesStatus;
-      });
+      currentFilteredData = globalData.filter(d => matchesCommonRoadFilters(d, {
+        includeDate: schedSyncTable && (Boolean(filterStartDate) || Boolean(filterEndDate)),
+        includeUrgency: true,
+        sD: filterStartDate,
+        eD: filterEndDate,
+        todayMidnight
+      }));
 
       currentFilteredData.sort((a, b) => {
         const aDetails = globalDetailData[a.caseNo] || [];
@@ -1303,6 +2273,439 @@
       }
       refreshColumnFilterSelects();
       dataTableInstance.clear().rows.add(mappedData).draw();
+      renderActiveFilterBar();
+      renderScheduleTracker();
+    }
+
+    // ==========================================
+    // 📅 路證日期區間進度追蹤（堆疊圖 + 逾期預警與責任進度矩陣）
+    // ==========================================
+    function renderScheduleTracker() {
+      const card = document.getElementById('schedule-tracker-card');
+      if (!card) return;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const sD = parseIsoLocalDate(schedDateStart);
+      const eD = parseIsoLocalDate(schedDateEnd);
+
+      // 若已勾選同步明細表，直接使用 currentFilteredData；
+      // 若未勾選同步，則以目前其他篩選結果再套用此看板的路證日期區間。
+      let items = currentFilteredData;
+      if (!schedSyncTable && (sD || eD)) {
+        items = currentFilteredData.filter(d => matchesPermitDateRange(d, sD, eD, schedDateMode));
+      }
+
+      // 計算 KPI 摘要時，若已點選某個進度狀態膠囊，以不含 selectedProgressState 的集合計算各膠囊件數，方便直接切換
+      let kpiBase = items;
+      if (selectedProgressState) {
+        kpiBase = globalData.filter(d => matchesCommonRoadFilters(d, {
+          includeDate: Boolean(sD) || Boolean(eD),
+          includeUrgency: true,
+          includeProgressState: false,
+          sD,
+          eD,
+          todayMidnight: today
+        }));
+      }
+
+      let cntCompleted = 0, cntOverdue = 0, cntExpiring = 0, cntActive = 0, cntError = 0, cntExt = 0;
+      kpiBase.forEach(d => {
+        const st = getRoadProgressState(d);
+        if (st === 'completed') cntCompleted++;
+        else if (st === 'overdue') cntOverdue++;
+        else if (st === 'expiring') cntExpiring++;
+        else if (st === 'error') cntError++;
+        else cntActive++;
+        if (d.hasExtension) cntExt++;
+      });
+
+      const rate = kpiBase.length > 0 ? ((cntCompleted / kpiBase.length) * 100).toFixed(1) : '0.0';
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('sk-total', kpiBase.length.toLocaleString());
+      setTxt('sk-completed', cntCompleted.toLocaleString());
+      setTxt('sk-rate', `${rate}%`);
+      setTxt('sk-overdue', cntOverdue.toLocaleString());
+      setTxt('sk-expiring', cntExpiring.toLocaleString());
+      setTxt('sk-active', cntActive.toLocaleString());
+      setTxt('sk-error', cntError.toLocaleString());
+      setTxt('sk-ext', cntExt.toLocaleString());
+
+      // 同步 KPI 膠囊與頂部 4 張總覽卡選取樣式
+      document.querySelectorAll('#sched-summary-strip .sched-kpi-pill').forEach(pill => {
+        const k = pill.dataset.kpi;
+        if (k === 'all') pill.classList.toggle('active', !selectedProgressState && !selectedUrgency && !selectedAlerts.has('hasExtension'));
+        else if (k === 'ext') pill.classList.toggle('active', selectedAlerts.has('hasExtension'));
+        else pill.classList.toggle('active', selectedProgressState === k);
+      });
+      document.querySelectorAll('.metric.clickable[data-top-kpi]').forEach(card => {
+        const k = card.dataset.topKpi;
+        if (k === 'all') card.classList.toggle('active', !selectedProgressState && !selectedUrgency);
+        else card.classList.toggle('active', selectedProgressState === k);
+      });
+
+      if (schedActiveView === 'trend') {
+        renderScheduleTrendChart(items);
+      } else {
+        renderProgressMatrixView(items, today, sD, eD);
+      }
+    }
+
+    function renderScheduleTrendChart(items) {
+      const canvas = document.getElementById('scheduleTrendChart');
+      const emptyEl = document.getElementById('sched-trend-empty');
+      if (!canvas || typeof Chart === 'undefined') return;
+      const hintEl = document.getElementById('sched-trend-hint');
+
+      const isCategoryMode = ['contractor', 'authUnit', 'applicant'].includes(schedGranularity);
+      const catLabelMap = { contractor: '施工廠商', authUnit: '路權單位', applicant: '申請人' };
+      if (hintEl) {
+        hintEl.textContent = isCategoryMode
+          ? `💡 點擊任一根長條可直接篩選該「${catLabelMap[schedGranularity]}」案件`
+          : '💡 點擊任一根長條可直接聚焦該時段案件';
+      }
+
+      const getPivotDate = (d) => (schedDateMode === 'end' ? (d.permitEndDate || d.permitStartDate) : (d.permitStartDate || d.permitEndDate));
+      const sourceItems = isCategoryMode ? items : items.filter(d => getPivotDate(d));
+      if (sourceItems.length === 0) {
+        if (scheduleTrendChartInstance) { scheduleTrendChartInstance.destroy(); scheduleTrendChartInstance = null; }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (emptyEl) emptyEl.classList.add('show');
+        return;
+      }
+      if (emptyEl) emptyEl.classList.remove('show');
+
+      const bucketMap = new Map();
+      let buckets = [];
+
+      if (isCategoryMode) {
+        sourceItems.forEach(d => {
+          const val = String(d[schedGranularity] || '未填寫').trim();
+          if (!bucketMap.has(val)) {
+            bucketMap.set(val, { key: val, label: val, categoryKey: schedGranularity, categoryVal: val, completed: 0, overdue: 0, expiring: 0, active: 0, error: 0 });
+          }
+          const rec = bucketMap.get(val);
+          rec[getRoadProgressState(d)]++;
+        });
+        buckets = [...bucketMap.values()].sort((a, b) => {
+          const ta = a.completed + a.overdue + a.expiring + a.active + a.error;
+          const tb = b.completed + b.overdue + b.expiring + b.active + b.error;
+          return (tb - ta) || a.key.localeCompare(b.key, 'zh-Hant');
+        });
+        if (schedGranularity === 'authUnit' || schedGranularity === 'applicant') {
+          buckets = buckets.slice(0, 15);
+        }
+      } else {
+        let minD = getPivotDate(sourceItems[0]), maxD = minD;
+        sourceItems.forEach(d => {
+          const dt = getPivotDate(d);
+          if (dt < minD) minD = dt;
+          if (dt > maxD) maxD = dt;
+        });
+        const spanDays = Math.max(1, Math.round((maxD - minD) / 86400000) + 1);
+
+        let mode = schedGranularity;
+        if (mode === 'auto') {
+          if (spanDays <= 35) mode = 'day';
+          else if (spanDays <= 180) mode = 'week';
+          else mode = 'month';
+        }
+
+        const getBucket = (dt) => {
+          if (mode === 'day') {
+            const iso = toIsoDateStr(dt);
+            return { key: iso, label: `${String(dt.getMonth() + 1).padStart(2, '0')}/${String(dt.getDate()).padStart(2, '0')}`, startStr: iso, endStr: iso };
+          }
+          if (mode === 'week') {
+            const mon = new Date(dt);
+            const dayOfWeek = (mon.getDay() + 6) % 7;
+            mon.setDate(mon.getDate() - dayOfWeek);
+            const sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+            const sIso = toIsoDateStr(mon), eIso = toIsoDateStr(sun);
+            return { key: sIso, label: `${String(mon.getMonth() + 1).padStart(2, '0')}/${String(mon.getDate()).padStart(2, '0')}週`, startStr: sIso, endStr: eIso };
+          }
+          const y = dt.getFullYear(), m = dt.getMonth();
+          const first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
+          const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+          return { key, label: `${y - 1911}/${String(m + 1).padStart(2, '0')}`, startStr: toIsoDateStr(first), endStr: toIsoDateStr(last) };
+        };
+
+        sourceItems.forEach(d => {
+          const b = getBucket(getPivotDate(d));
+          if (!bucketMap.has(b.key)) {
+            bucketMap.set(b.key, { ...b, completed: 0, overdue: 0, expiring: 0, active: 0, error: 0 });
+          }
+          const rec = bucketMap.get(b.key);
+          rec[getRoadProgressState(d)]++;
+        });
+        buckets = [...bucketMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+      }
+
+      schedBucketsMeta = buckets;
+
+      const labels = buckets.map(b => b.label);
+      const dataComp = buckets.map(b => b.completed);
+      const dataOver = buckets.map(b => b.overdue);
+      const dataExp = buckets.map(b => b.expiring);
+      const dataAct = buckets.map(b => b.active);
+      const dataErr = buckets.map(b => b.error);
+      const dataRate = buckets.map(b => {
+        const tot = b.completed + b.overdue + b.expiring + b.active + b.error;
+        return tot > 0 ? Number(((b.completed / tot) * 100).toFixed(1)) : 0;
+      });
+
+      if (scheduleTrendChartInstance) scheduleTrendChartInstance.destroy();
+      scheduleTrendChartInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '已完工', data: dataComp, backgroundColor: '#1D9E75', stack: 'cases', order: 2 },
+            { label: '已逾期', data: dataOver, backgroundColor: '#D85A30', stack: 'cases', order: 2 },
+            { label: '即將逾期', data: dataExp, backgroundColor: '#BA7517', stack: 'cases', order: 2 },
+            { label: '施工中/正常', data: dataAct, backgroundColor: '#5c9ce6', stack: 'cases', order: 2 },
+            { label: '退件/停工/註銷', data: dataErr, backgroundColor: '#9e9e9e', stack: 'cases', order: 2 },
+            {
+              label: '完工率 (%)',
+              type: 'line',
+              data: dataRate,
+              yAxisID: 'y1',
+              borderColor: '#378ADD',
+              backgroundColor: '#378ADD',
+              borderWidth: 2,
+              pointRadius: 3,
+              tension: 0.25,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          onClick: (_evt, elements) => {
+            if (!elements || elements.length === 0) return;
+            const idx = elements[0].index;
+            const meta = schedBucketsMeta[idx];
+            if (!meta) return;
+            if (meta.categoryKey) {
+              const targetSet = meta.categoryKey === 'contractor' ? selectedContractors
+                : meta.categoryKey === 'authUnit' ? selectedAuths
+                : selectedApplicants;
+              if (targetSet.has(meta.categoryVal)) targetSet.delete(meta.categoryVal);
+              else targetSet.add(meta.categoryVal);
+              renderTable();
+              showRoadToast(`已切換${catLabelMap[meta.categoryKey]}篩選：${meta.categoryVal}`);
+              return;
+            }
+            schedDateStart = meta.startStr;
+            schedDateEnd = meta.endStr;
+            schedSyncTable = true;
+            const ds = document.getElementById('sched-date-start'); if (ds) ds.value = meta.startStr;
+            const de = document.getElementById('sched-date-end'); if (de) de.value = meta.endStr;
+            const chk = document.getElementById('chk-sync-date-table'); if (chk) chk.checked = true;
+            document.querySelectorAll('#schedule-tracker-card [data-preset]').forEach(b => b.classList.remove('active'));
+            renderTable();
+            showRoadToast(`已聚焦時段：${meta.startStr} ～ ${meta.endStr}`);
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                footer: (tipItems) => {
+                  const total = tipItems.filter(t => t.dataset.type !== 'line').reduce((s, t) => s + (t.parsed.y || 0), 0);
+                  return isCategoryMode
+                    ? `此分類總案件數：${total} 件（點擊可篩選明細）`
+                    : `區段總案件數：${total} 件（點擊可篩選明細）`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, title: { display: true, text: '件數' }, ticks: { precision: 0 } },
+            y1: { position: 'right', beginAtZero: true, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%' } }
+          }
+        }
+      });
+    }
+
+    function renderProgressMatrixView(items, today, sD, eD) {
+      const urgGrid = document.getElementById('urgency-grid');
+      const urgHint = document.getElementById('urgency-active-hint');
+      const matrixWrap = document.getElementById('progress-matrix-container');
+      if (!urgGrid || !matrixWrap) return;
+
+      // 1. 計算未完工案件「路證到期日緊急度」6 分級
+      const bucketStats = {};
+      URGENCY_DEFS.forEach(u => { bucketStats[u.key] = { count: 0, extCount: 0 }; });
+      let uncompletedTotal = 0;
+
+      // 若目前有套用 selectedUrgency，為讓使用者仍可看見各級件數並直接切換，分級統計以不含 selectedUrgency 的集合計算
+      let baseForUrgency = items;
+      if (selectedUrgency) {
+        baseForUrgency = globalData.filter(d => matchesCommonRoadFilters(d, {
+          includeDate: Boolean(sD) || Boolean(eD),
+          includeUrgency: false,
+          sD,
+          eD,
+          todayMidnight: today
+        }));
+      }
+
+      baseForUrgency.forEach(d => {
+        const bk = getRoadUrgencyBucket(d, today);
+        if (bk === 'done') return;
+        uncompletedTotal++;
+        if (bucketStats[bk]) {
+          bucketStats[bk].count++;
+          if (d.hasExtension) bucketStats[bk].extCount++;
+        }
+      });
+
+      if (urgHint) {
+        const activeDef = URGENCY_DEFS.find(u => u.key === selectedUrgency);
+        urgHint.textContent = activeDef ? `目前篩選：${activeDef.label}（再點一次取消）` : `未完工進行中共 ${uncompletedTotal.toLocaleString()} 件`;
+      }
+
+      urgGrid.innerHTML = URGENCY_DEFS.map(u => {
+        const st = bucketStats[u.key];
+        const pct = uncompletedTotal > 0 ? ((st.count / uncompletedTotal) * 100).toFixed(0) : 0;
+        const isActive = selectedUrgency === u.key;
+        return `
+          <div class="urgency-card ${isActive ? 'active' : ''}" style="--urg-color:${u.color}" onclick="toggleUrgencyFilter('${u.key}')" title="點擊篩選「${u.label}」案件">
+            <div class="urgency-title"><span>${u.label}</span><span>${pct}%</span></div>
+            <div class="urgency-count">${st.count.toLocaleString()} <span style="font-size:12px;font-weight:500;color:var(--color-text-tertiary)">件</span></div>
+            <div class="urgency-sub">含曾展延 ${st.extCount.toLocaleString()} 件</div>
+          </div>
+        `;
+      }).join('');
+
+      // 2. 計算責任/單位進度矩陣
+      if (items.length === 0) {
+        matrixWrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--color-text-tertiary);font-size:13px;">此篩選條件下無案件資料。</div>`;
+        return;
+      }
+
+      const groupMap = new Map();
+      const getGroupKey = (d) => {
+        if (matrixGroupBy === 'applicant') return d.applicant || '未填寫';
+        if (matrixGroupBy === 'authUnit') return d.authUnit || '未知單位';
+        if (matrixGroupBy === 'caseType') return d.caseType || '未分類';
+        if (matrixGroupBy === 'purpose') return d.purpose || '未填寫';
+        return d.contractor || '未知';
+      };
+
+      items.forEach(d => {
+        const k = getGroupKey(d);
+        if (!groupMap.has(k)) {
+          groupMap.set(k, { name: k, total: 0, completed: 0, overdue: 0, expiring: 0, active: 0, error: 0, ext: 0 });
+        }
+        const g = groupMap.get(k);
+        g.total++;
+        g[getRoadProgressState(d)]++;
+        if (d.hasExtension) g.ext++;
+      });
+
+      const rows = [...groupMap.values()].map(g => ({
+        ...g,
+        uncompleted: g.overdue + g.expiring + g.active,
+        rate: g.total > 0 ? (g.completed / g.total) * 100 : 0
+      }));
+
+      rows.sort((a, b) => {
+        if (matrixSortBy === 'uncompleted') return (b.uncompleted - a.uncompleted) || (b.overdue - a.overdue);
+        if (matrixSortBy === 'rate_asc') return (a.rate - b.rate) || (b.uncompleted - a.uncompleted);
+        if (matrixSortBy === 'total') return (b.total - a.total) || (b.overdue - a.overdue);
+        return (b.overdue - a.overdue) || (b.expiring - a.expiring) || (b.uncompleted - a.uncompleted) || (b.total - a.total);
+      });
+
+      const colTitleMap = { contractor: '施工廠商', applicant: '申請人', authUnit: '路權單位', caseType: '案件類型', purpose: '施工目的' };
+      const isRowSelected = (name) => {
+        if (matrixGroupBy === 'contractor') return selectedContractors.has(name);
+        if (matrixGroupBy === 'applicant') return selectedApplicants.has(name);
+        if (matrixGroupBy === 'authUnit') return selectedAuths.has(name);
+        if (matrixGroupBy === 'caseType') return selectedTypes.has(name);
+        if (matrixGroupBy === 'purpose') return selectedPurposes.has(name);
+        return false;
+      };
+
+      matrixWrap.innerHTML = `
+        <table class="progress-matrix-table">
+          <thead>
+            <tr>
+              <th>${colTitleMap[matrixGroupBy] || '分組'} (${rows.length})</th>
+              <th>案件總數</th>
+              <th>已完工</th>
+              <th style="color:#D85A30">🔴 已逾期</th>
+              <th style="color:#BA7517">🟠 即將逾期</th>
+              <th style="color:#0b66c2">施工中/正常</th>
+              <th>退件/停工</th>
+              <th style="color:#7b1fa2">曾展延</th>
+              <th style="width:165px;">進度結構 / 完工率</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => {
+              const pComp = r.total > 0 ? (r.completed / r.total) * 100 : 0;
+              const pOver = r.total > 0 ? (r.overdue / r.total) * 100 : 0;
+              const pExp = r.total > 0 ? (r.expiring / r.total) * 100 : 0;
+              const pAct = r.total > 0 ? (r.active / r.total) * 100 : 0;
+              const pErr = Math.max(0, 100 - pComp - pOver - pExp - pAct);
+              const safeName = escapeHtml(r.name);
+              const activeCls = isRowSelected(r.name) ? 'active-row' : '';
+              return `
+                <tr class="${activeCls}" data-group-name="${safeName}" onclick="toggleMatrixGroupFilter(this.dataset.groupName)" title="點擊篩選「${safeName}」案件">
+                  <td>${safeName}</td>
+                  <td><b>${r.total.toLocaleString()}</b></td>
+                  <td style="color:#1D9E75">${r.completed.toLocaleString()}</td>
+                  <td style="color:${r.overdue > 0 ? '#D85A30' : 'var(--color-text-tertiary)'};font-weight:${r.overdue > 0 ? '700' : '400'}">${r.overdue.toLocaleString()}</td>
+                  <td style="color:${r.expiring > 0 ? '#BA7517' : 'var(--color-text-tertiary)'};font-weight:${r.expiring > 0 ? '600' : '400'}">${r.expiring.toLocaleString()}</td>
+                  <td style="color:var(--color-text-secondary)">${r.active.toLocaleString()}</td>
+                  <td style="color:var(--color-text-tertiary)">${r.error.toLocaleString()}</td>
+                  <td style="color:${r.ext > 0 ? '#7b1fa2' : 'var(--color-text-tertiary)'}">${r.ext.toLocaleString()}</td>
+                  <td>
+                    <div class="pm-bar-wrap">
+                      <div class="pm-bar-track" title="已完工 ${pComp.toFixed(0)}% / 已逾期 ${pOver.toFixed(0)}% / 即將逾期 ${pExp.toFixed(0)}% / 進行中 ${pAct.toFixed(0)}%">
+                        <div class="pm-bar-seg" style="width:${pComp.toFixed(1)}%;background:#1D9E75"></div>
+                        <div class="pm-bar-seg" style="width:${pOver.toFixed(1)}%;background:#D85A30"></div>
+                        <div class="pm-bar-seg" style="width:${pExp.toFixed(1)}%;background:#BA7517"></div>
+                        <div class="pm-bar-seg" style="width:${pAct.toFixed(1)}%;background:#5c9ce6"></div>
+                        <div class="pm-bar-seg" style="width:${pErr.toFixed(1)}%;background:#9e9e9e;opacity:0.55"></div>
+                      </div>
+                      <span style="min-width:42px;font-weight:600;color:${r.rate >= 80 ? '#1D9E75' : (r.rate < 40 ? '#D85A30' : 'var(--color-text-primary)')}">${r.rate.toFixed(0)}%</span>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function toggleUrgencyFilter(key) {
+      selectedUrgency = (selectedUrgency === key) ? '' : key;
+      renderTable();
+      if (selectedUrgency) {
+        const uDef = URGENCY_DEFS.find(u => u.key === selectedUrgency);
+        showRoadToast(`已篩選緊急度：${uDef ? uDef.label : selectedUrgency}`);
+      } else {
+        showRoadToast('已清除緊急度篩選');
+      }
+    }
+
+    function toggleMatrixGroupFilter(name) {
+      if (!name) return;
+      const targetSet = matrixGroupBy === 'applicant' ? selectedApplicants
+        : matrixGroupBy === 'authUnit' ? selectedAuths
+        : matrixGroupBy === 'caseType' ? selectedTypes
+        : matrixGroupBy === 'purpose' ? selectedPurposes
+        : selectedContractors;
+      if (targetSet.has(name)) targetSet.delete(name);
+      else targetSet.add(name);
+      renderTable();
     }
 
     function statusTag(s, isExpiringSoon, isOverdue, hasExtension, extCount) {
