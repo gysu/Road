@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>路權挖掘案件管理_v5.2 </title>
+  <title>路權挖掘案件管理_v5.2 ()</title>
   
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
   <link rel="stylesheet" href="https://cdn.datatables.net/colreorder/1.7.0/css/colReorder.dataTables.min.css">
@@ -478,7 +478,7 @@
 
   <div class="db-header">
     <div>
-      <h1>路權挖掘案件管理儀表板 <span style="font-size:14px; color:var(--color-text-info); background:var(--color-background-info); padding:4px 8px; border-radius:12px;">v5.2 </span></h1>
+      <h1>路權挖掘案件管理儀表板 <span style="font-size:14px; color:var(--color-text-info); background:var(--color-background-info); padding:4px 8px; border-radius:12px;">v5.2 ()</span></h1>
       <p>智慧動態解析與多維度分析 </p>
     </div>
     <div class="header-toolbar">
@@ -597,8 +597,8 @@
               <option value="week">時間：按週</option>
               <option value="month">時間：按月</option>
               <option value="contractor">廠商：施工廠商</option>
-              <option value="authUnit">單位：路權單位 (Top 15)</option>
-              <option value="applicant">人員：申請人 (Top 15)</option>
+              <option value="authUnit">單位：路權單位</option>
+              <option value="applicant">人員：申請人</option>
             </select>
             <span id="sched-trend-hint" style="font-size:11px;color:var(--color-text-tertiary);">💡 點擊任一根長條可直接聚焦該時段案件</span>
           </div>
@@ -611,8 +611,10 @@
             <span><span class="legend-sq" style="background:#378ADD;border-radius:50%;"></span>完工率 %</span>
           </div>
         </div>
-        <div style="position:relative;width:100%;height:260px;">
-          <canvas id="scheduleTrendChart"></canvas>
+        <div id="sched-trend-scroll" style="position:relative;width:100%;overflow-x:auto;">
+          <div id="sched-trend-inner" style="position:relative;width:100%;height:260px;">
+            <canvas id="scheduleTrendChart"></canvas>
+          </div>
           <div id="sched-trend-empty" class="sched-empty-state">
             <span style="font-size:22px;">📭</span>
             <span>此路證日期區間或篩選條件下無符合的案件資料</span>
@@ -2353,6 +2355,7 @@
 
     function renderScheduleTrendChart(items) {
       const canvas = document.getElementById('scheduleTrendChart');
+      const innerEl = document.getElementById('sched-trend-inner');
       const emptyEl = document.getElementById('sched-trend-empty');
       if (!canvas || typeof Chart === 'undefined') return;
       const hintEl = document.getElementById('sched-trend-hint');
@@ -2369,6 +2372,7 @@
       const sourceItems = isCategoryMode ? items : items.filter(d => getPivotDate(d));
       if (sourceItems.length === 0) {
         if (scheduleTrendChartInstance) { scheduleTrendChartInstance.destroy(); scheduleTrendChartInstance = null; }
+        if (innerEl) { innerEl.style.minWidth = ''; innerEl.style.height = '260px'; }
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         if (emptyEl) emptyEl.classList.add('show');
@@ -2393,9 +2397,6 @@
           const tb = b.completed + b.overdue + b.expiring + b.active + b.error;
           return (tb - ta) || a.key.localeCompare(b.key, 'zh-Hant');
         });
-        if (schedGranularity === 'authUnit' || schedGranularity === 'applicant') {
-          buckets = buckets.slice(0, 15);
-        }
       } else {
         let minD = getPivotDate(sourceItems[0]), maxD = minD;
         sourceItems.forEach(d => {
@@ -2456,6 +2457,15 @@
       });
 
       if (scheduleTrendChartInstance) scheduleTrendChartInstance.destroy();
+      if (innerEl) {
+        if (isCategoryMode && buckets.length > 15) {
+          innerEl.style.minWidth = `${buckets.length * 48}px`;
+          innerEl.style.height = '300px';
+        } else {
+          innerEl.style.minWidth = '';
+          innerEl.style.height = '260px';
+        }
+      }
       scheduleTrendChartInstance = new Chart(canvas, {
         type: 'bar',
         data: {
@@ -2523,7 +2533,11 @@
             }
           },
           scales: {
-            x: { stacked: true, grid: { display: false } },
+            x: {
+              stacked: true,
+              grid: { display: false },
+              ticks: isCategoryMode ? { autoSkip: false, maxRotation: 45, minRotation: 0 } : {}
+            },
             y: { stacked: true, beginAtZero: true, title: { display: true, text: '件數' }, ticks: { precision: 0 } },
             y1: { position: 'right', beginAtZero: true, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%' } }
           }
